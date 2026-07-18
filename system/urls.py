@@ -20,6 +20,7 @@ urlpatterns = [
     path('create_ticket', views.create_ticket, name='create_ticket'),
     path('verifier_ticket/<str:numero_ticket>/', views.verifier_ticket, name='verifier_ticket'),
     path('test', views.test_task, name='test'),
+    path('rapport', views.rapport, name='rapport'),
     
     # ... vos autres URL ...
 ]

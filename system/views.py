@@ -12,6 +12,8 @@ from .forms import ClientForm
 
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
+from django.contrib.auth.decorators import login_required
+from django.conf import settings
 
 @csrf_exempt
 def ajout_client(request):
@@ -28,14 +30,14 @@ def ajout_client(request):
     return JsonResponse({'status': 'error', 'message': 'Requête invalide'}, status=400)
 
 
-        
+@login_required(login_url='/connexion')
 def home(request):
     agences=Agence.objects.all()
     clients=Client.objects.all()
     types_lavage=TypeL.objects.all()
     context={'agences':agences,'clients':clients,'types_lavage':types_lavage}
-
     return render(request,'home.html',context)
+
 def connexion(request):
     if request.method == 'POST':
         email = request.POST.get('email')
@@ -52,6 +54,8 @@ def connexion(request):
 from django.shortcuts import render, redirect
 from .forms import ClientForm
 
+@login_required(login_url='/connexion')
+@csrf_exempt
 def ajouter_client(request):
     if request.method == 'POST':
         form = ClientForm(request.POST)
@@ -100,6 +104,7 @@ def logout_view(request):
     logout(request)  # Utilisez logout pour déconnecter l'utilisateur
     return render(request,"login.html")
 
+@login_required(login_url='/connexion')
 @csrf_exempt
 def get_client(request):
     # Récupérer toutes les chambres libres
@@ -117,6 +122,7 @@ def get_client(request):
 
 
 
+@login_required(login_url='/connexion')
 @csrf_exempt
 def get_ticket(request):
     # Récupérer toutes les chambres libres
@@ -124,7 +130,7 @@ def get_ticket(request):
 
     # Créer une liste de dictionnaires contenant les informations des chambres libres
     ticket_data = [
-        {'id': ticket.id, 'numero': ticket.numero,'date':ticket.date,'est_utilise':ticket.est_utilise,'client':ticket.client.nom}
+        {'id': ticket.id, 'numero': ticket.numero,'date':ticket.date,'est_utilise':ticket.est_utilise,'client':ticket.client.nom,'type_lavage': ticket.type_lavage.nom}
         for ticket in tickets
     ]
     # Renvoyer les données au format JSON
@@ -153,6 +159,7 @@ def somme_souscription_du_jour(request):
 
 
 
+@login_required(login_url='/connexion')
 @csrf_exempt
 def rechercher_clients(request):
     if request.method == 'POST' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
@@ -266,6 +273,7 @@ def generate_invoice(ticket):
 
     return pdf_content_base64
 
+@login_required(login_url='/connexion')
 @csrf_exempt
 def create_ticket(request):
     if request.method == 'POST':
@@ -451,4 +459,54 @@ from .tasks import add
 def test_task(request):
     result=add.delay(2,3)
     return render(request,'test_task.html',{'result':result})
-  
+
+
+
+@login_required(login_url='/connexion')
+def rapport(request):
+    from django.db.models import Count
+    from django.utils import timezone
+    import datetime
+
+    # Période par défaut : mois en cours
+    today = timezone.now().date()
+    date_debut_str = request.GET.get('date_debut', today.replace(day=1).strftime('%Y-%m-%d'))
+    date_fin_str   = request.GET.get('date_fin',   today.strftime('%Y-%m-%d'))
+
+    try:
+        date_debut = datetime.datetime.strptime(date_debut_str, '%Y-%m-%d').date()
+        date_fin   = datetime.datetime.strptime(date_fin_str,   '%Y-%m-%d').date()
+    except ValueError:
+        date_debut = today.replace(day=1)
+        date_fin   = today
+
+    tickets = Ticket.objects.filter(
+        date__date__gte=date_debut,
+        date__date__lte=date_fin
+    ).select_related('client', 'type_lavage', 'vendeur').order_by('-date')
+
+    total_tickets   = tickets.count()
+    tickets_utilises = tickets.filter(est_utilise=True).count()
+    tickets_attente  = tickets.filter(est_utilise=False).count()
+
+    # Chiffre d'affaires estimé (tickets utilisés uniquement)
+    ca = sum(t.type_lavage.montant for t in tickets if t.est_utilise)
+
+    # Répartition par type de lavage
+    repartition = (
+        tickets.values('type_lavage__nom', 'type_lavage__montant')
+        .annotate(nb=Count('id'))
+        .order_by('-nb')
+    )
+
+    context = {
+        'tickets':          tickets,
+        'total_tickets':    total_tickets,
+        'tickets_utilises': tickets_utilises,
+        'tickets_attente':  tickets_attente,
+        'ca':               ca,
+        'repartition':      repartition,
+        'date_debut':       date_debut_str,
+        'date_fin':         date_fin_str,
+    }
+    return render(request, 'rapport.html', context)  

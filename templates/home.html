@@ -1,1057 +1,829 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block lien %}
-<script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
-<script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-
+{% block extra_head %}
 <style>
-    /* CSS pour une alerte personnalisée */
-.modal-custom {
-  position: fixed;
-  z-index: 1;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-}
-
-.modal-content-custom {
-  background-color: #fefefe;
-  margin: 15% auto;
-  padding: 20px;
-  border: 1px solid #888;
-  width: 80%;
-}
-
-.close-custom {
-  color: #aaa;
-  float: right;
-  font-size: 28px;
-  font-weight: bold;
-}
-
-.close-custom:hover,
-.close-custom:focus {
-  color: black;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-    .nav-label {
-        font-weight: bold;
+    .grid-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
     }
-    .modal-dialog {
-        max-width: 400px;
-        margin: 1.75rem auto;
+    .grid-main {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
     }
-    .modal-body {
-        padding: 2rem;
+    .client-row td:first-child { font-weight: 500; color: var(--text-1); }
+    .action-btn {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 5px 12px;
+        border-radius: var(--radius-sm);
+        font-size: 12px; font-weight: 500;
+        cursor: pointer; border: none;
+        transition: all 0.15s;
+        background: var(--blue-bg);
+        color: var(--blue-light);
+        border: 1px solid rgba(59,123,255,0.2);
     }
-    .modal-footer {
-        padding: 1rem;
-        border-top: 1px solid #dee2e6;
+    .action-btn:hover { background: var(--blue); color: #fff; }
+    .ticket-big-code {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 52px; font-weight: 700;
+        letter-spacing: 0.2em;
+        color: var(--white);
+        text-align: center;
+        padding: 10px 0;
+        text-shadow: 0 0 30px rgba(22,82,240,0.5);
     }
-    .modal-content {
-        border-radius: 10px;
+    .print-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 9px 18px;
+        background: linear-gradient(135deg, var(--blue), #0e40c0);
+        color: #fff; border: none; border-radius: var(--radius-md);
+        font-size: 13px; font-weight: 500;
+        cursor: pointer;
+        width: 100%;
+        justify-content: center;
+        margin-top: 12px;
+        transition: opacity 0.15s;
     }
-    .pagination-buttons button:hover {
-  background-color: #4CAF50; /* Couleur verte principale */
-  color: white; /* Couleur du texte pour le contraste */
-}
-
+    .print-btn:hover { opacity: 0.88; }
+    @media print {
+        .app-shell > .main-area > .topbar,
+        .sidebar,
+        .no-print { display: none !important; }
+        .ticket-print-zone { display: block !important; }
+    }
 </style>
+{% endblock %}
 
+{% block sidebar_nav %}
+<span class="nav-section-label">Menu</span>
+
+<a href="#" class="nav-item active" id="navAccueil">
+    <i class="fa fa-home"></i> Accueil
+</a>
+
+<button class="nav-item" data-toggle="modal" data-target="#modalAddClient">
+    <i class="fa fa-user-plus"></i> Nouveau client
+</button>
+
+<button class="nav-item" data-toggle="modal" data-target="#modalAddSubscription">
+    <i class="fa fa-ticket"></i> Nouvelle souscription
+</button>
+
+<span class="nav-section-label">Listes</span>
+
+<button class="nav-item" data-toggle="modal" data-target="#modalListClients">
+    <i class="fa fa-users"></i> Tous les clients
+</button>
+
+<button class="nav-item" data-toggle="modal" data-target="#modalListTickets">
+    <i class="fa fa-list-alt"></i> Toutes les souscriptions
+</button>
+
+<span class="nav-section-label">Analyse</span>
+ 
+<a href="{% url 'rapport' %}" class="nav-item">
+    <i class="fa fa-bar-chart"></i> Rapport d'activité
+</a>
+
+<span class="nav-section-label">Compte</span>
+
+<a href="{% url 'deconnexion' %}" class="nav-item danger">
+    <i class="fa fa-sign-out"></i> Déconnexion
+</a>
 {% endblock %}
 
 {% block content %}
 
-<div id="wrapper">
+<!-- ── Stats ──────────────────────────────────────────────── -->
+<div class="grid-stats">
 
-
-
-    <nav class="navbar-default navbar-static-side" role="navigation" style="position:fixed;">
-        <div class="sidebar-collapse">
-            <ul class="nav metismenu" id="side-menu">
-                <li class="nav-header">
-                    <div class="dropdown profile-element">
-                        <span><img alt="image" class="img-circle" src="{% static 'assets/logo2.PNG' %}" width="100px" height="100px" /></span>
-                        <a data-toggle="dropdown" class="dropdown-toggle" href="#">
-                            <span class="clear">
-                                <span class="block m-t-xs">
-                                    <strong class="font-bold">{{ user.email }}</strong>
-                                </span>
-                                <span class="font-bold">Agent</span>
-                            </span>
-                        </a>
-                    </div>
-                    <div class="logo-element">
-                        WWL
-                    </div>
-                </li>
-                <li class="">
-                    <a href="#"><i class="fa fa-home"></i> <span class="nav-label">Acceuil</span></a>
-                </li>
-
-            
-
-              
-
-                <li class="nav-item ">
-                    <a class="nav-link" data-toggle="modal" data-target="#addcustomer">
-                        <i class="bx bx-user"></i>  <span class="nav-label">Ajouter Client</span>
-                    </a>
-                </li>
-
-                <li class="nav-item ">
-                    <a class="nav-link" data-toggle="modal" data-target="#addsubscription" >
-                        <i class='bx bxs-doughnut-chart' ></i>  <span class="nav-label">Ajouter souscription</span>
-                    </a>
-                </li>
-
-                <li class="nav-item ">
-                    <a class="nav-link" data-toggle="collapse" href="#" aria-expanded="false" aria-controls="subscriptionDropdown">
-                        <i class='bx bxs-doughnut-chart' ></i>  <span class="nav-label">Analytics</span>
-                    </a>
-                </li>
-
-                <li>
-                    <a href="{% url 'deconnexion' %}"><span class="nav-label"><i class="fa fa-sign-out"></i> Déconnexion</span></a>
-                </li>
-
-            </ul>
-        </div>
-    </nav>
-
-
-
-
-
-
-
-
-    <!-- HTML pour une alerte personnalisée -->
-    <div id="monAlerteClient" class="modal-custom alert" style="display:none;">
-      <div class="modal-content-custom">
-        <span class="close-custom">×</span>
-        <p>Client Ajouté avec Succes !.</p>
-      </div>
+    <div class="stat-card blue">
+        <div class="stat-icon blue"><i class="fa fa-ticket"></i></div>
+        <div class="stat-value" id="id_somme_souscription">—</div>
+        <div class="stat-label">Souscriptions aujourd'hui</div>
     </div>
 
-
-
-
-
-
-
-
-<!-- Modal -->
-<div class="modal fade" id="listClientModal" tabindex="-1" role="dialog" aria-labelledby="uniqueReservationModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg" role="document">
-      <div class="modal-content">
-          <div class="modal-header">
-              <h5 class="modal-title" id="listClientModalLabel">Liste des Clients</h5>
-              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                  <span aria-hidden="true">×</span>
-              </button>
-          </div>
-          <div class="modal-body">
-              <table class="table">
-                  <thead>
-                      <tr>
-                          <th>Nom</th>
-                          <th>Numero de téléphone</th>
-                          <th>Agence</th>
-                      </tr>
-                  </thead>
-                  <tbody id="listclient">
-                      <!-- Exemple de données statiques -->
-                     
-                      <!-- Ajoutez plus de lignes ici avec vos données statiques -->
-                  </tbody>
-              </table>
-          </div>
-          <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
-          </div>
-      </div>
-  </div>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-
-<!-- Modal -->
-<div class="modal fade" id="listTicketModal" tabindex="-1" role="dialog" aria-labelledby="uniqueReservationModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg" role="document">
-      <div class="modal-content">
-          <div class="modal-header">
-              <h5 class="modal-title" id="listTicketModalLabel">Liste des Souscriptions</h5>
-              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                  <span aria-hidden="true">×</span>
-              </button>
-          </div>
-          <div class="modal-body">
-              <table class="table">
-                  <thead>
-                      <tr>
-                          <th>Numero</th>
-                          <th>Client</th>
-                          <th>date</th>
-                          <th>Statut</th>
-                      </tr>
-                  </thead>
-                  <tbody id="listticket">
-                      <!-- Exemple de données statiques -->
-                     
-                      <!-- Ajoutez plus de lignes ici avec vos données statiques -->
-                  </tbody>
-              </table>
-          </div>
-          <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
-          </div>
-      </div>
-  </div>
-</div>
-
-
-
-
-
-
-<!-- Assurez-vous que votre bouton a l'ID "bouton_facture" -->
-<button id="bouton_facture" type="button" class="btn btn-primary" data-toggle="modal" data-target="#invoiceModal">
-  Afficher la facture
-</button>
-
-<!-- Modal -->
-<div class="modal fade" id="invoiceModal" tabindex="-1" role="dialog" aria-labelledby="invoiceModalLabel" aria-hidden="true">
-  <div class="modal-dialog" role="document">
-      <div class="modal-content">
-          <div class="modal-header">
-              <h5 class="modal-title" id="invoiceModalLabel">Facture</h5>
-              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                  <span aria-hidden="true">×</span>
-              </button>
-          </div>
-          <div class="modal-body">
-              <!-- Affichez le contenu de la facture ici -->
-              <embed id="factureEmbed" width="100%" height="600px" type="application/pdf">
-          </div>
-          <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
-          </div>
-      </div>
-  </div>
-</div>
-
-
-
-
-
-<div class="modal fade" id="invoiceModal2" tabindex="-1" role="dialog" aria-labelledby="invoiceModalLabel" aria-hidden="true">
-  <div class="modal-dialog" role="document">
-      <div class="modal-content">
-          <div class="modal-header">
-              <h5 class="modal-title" id="invoiceModalLabel">Détails du ticket</h5>
-              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                  <span aria-hidden="true">×</span>
-              </button>
-          </div>
-          <div class="modal-body">
-              <!-- Contenu dynamique du modal -->
-              <p>Numéro de ticket : <span id="ticketNumero"></span></p>
-              <p>Nom du client : <span id="clientNom"></span></p>
-              <!-- ... autres informations ... -->
-          </div>
-          <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
-          </div>
-      </div>
-  </div>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    <!-- Modal -->
-<div class="modal fade" id="addcustomer" tabindex="-1" role="dialog" aria-labelledby="modalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered" role="document">
-    <div class="modal-content">
-      <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title" id="modalLabel"><i class="fas fa-user-plus"></i> Ajout de Client</h5>
-        <button type="button" class="close" data-dismiss="modal" aria-label="Fermer">
-          <span aria-hidden="true" class="text-white ">×</span>
-        </button>
-      </div>
-      <div class="modal-body">
-        <!-- Formulaire d'ajout de client -->
-        <form id="ajoutClientForm" method="POST" action="">
-            {% csrf_token %}
-          <!-- Champs du formulaire avec des icônes -->
-          <div class="form-group">
-            <div class="input-group">
-              <div class="input-group-prepend">
-                <span class="input-group-text"><i class="fas fa-user"></i></span>
-              </div>
-              <input type="text" class="form-control" id="nom" name="nom" placeholder="Nom" required>
-            </div>
-          </div>
-          <div class="form-group">
-            <div class="input-group">
-              <div class="input-group-prepend">
-                <span class="input-group-text"><i class="fas fa-user"></i></span>
-              </div>
-              <input type="text" class="form-control" id="adresse" name="adresse" placeholder="adresse" required>
-            </div>
-          </div>
-          <div class="form-group">
-            <div class="input-group">
-              <div class="input-group-prepend">
-                <span class="input-group-text"><i class="fas fa-phone"></i></span>
-              </div>
-              <input type="text" class="form-control" id="tel"  placeholder="Téléphone" name="numero_telephone" required>
-            </div>
-          </div>
-          <div class="form-group">
-            <div class="input-group">
-             
-              <div class="input-group">
-                <div class="input-group-prepend">
-                  <span class="input-group-text"><i class="fas fa-phone"></i></span>
-                </div>
-                <select name="agence" class="form-control" id >
-                  {% for agence in agences %}
-                    <option value={{agence.id}}>{{agence.adresse_agence}}</option>
-
-                  {% endfor %}
-
-                </select>
-              </div>
-            </div>
-             
-            </div>
-          </div>
-          <!-- D'autres champs peuvent être ajoutés ici -->
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-dismiss="modal" id="close1">Fermer</button>
-            <button type="submit" class="btn btn-primary">Enregistrer</button>
-          </div>
-        </form>
-      </div>
+    <div class="stat-card green">
+        <div class="stat-icon green"><i class="fa fa-users"></i></div>
+        <div class="stat-value" id="somme_client_du_jour">—</div>
+        <div class="stat-label">Nouveaux clients aujourd'hui</div>
     </div>
-  </div>
+
+    <div class="stat-card amber">
+        <div class="stat-icon amber"><i class="fa fa-clock-o"></i></div>
+        <div class="stat-value" id="statTicketsEnAttente">—</div>
+        <div class="stat-label">Tickets non utilisés</div>
+    </div>
+
+    <div class="stat-card red">
+        <div class="stat-icon red"><i class="fa fa-check-circle"></i></div>
+        <div class="stat-value" id="statTicketsUtilises">—</div>
+        <div class="stat-label">Lavages effectués</div>
+    </div>
+
 </div>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    <!-- Modal -->
-    <div class="modal fade" id="addsubscription" tabindex="-1" role="dialog" aria-labelledby="modalLabel" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content">
-          <div class="modal-header bg-primary text-white">
-            <h5 class="modal-title" id="modalLabel"><i class="fas fa-user-plus"></i>Valider une Souscription</h5>
-            <button type="button" class="close" data-dismiss="modal" aria-label="Fermer">
-              <span aria-hidden="true" class="text-white ">×</span>
+<!-- ── Recherche & tableau clients ─────────────────────────── -->
+<div class="grid-main">
+    <div class="ww-card">
+        <div class="ww-card-header">
+            <div class="ww-card-title">
+                <i class="fa fa-search"></i>
+                Rechercher un client
+            </div>
+            <button class="btn-ww btn-ww-primary" data-toggle="modal" data-target="#modalAddClient">
+                <i class="fa fa-plus"></i> Nouveau client
             </button>
-          </div>
-          <div class="modal-body">
-            <!-- Formulaire d'ajout de client -->
-            <form id="addsubscriptionForm" method="POST" action="">
+        </div>
+        <div class="ww-card-body">
+            <form method="POST" id="searchForm" onsubmit="return false;">
                 {% csrf_token %}
-              <!-- Champs du formulaire avec des icônes -->
-              <div class="form-group">
-                <div class="input-group">
-                  <div class="input-group-prepend">
-                    <span class="input-group-text"><i class="fas fa-user"></i>client</span>
-                  </div>
-                  <div>
-                  <select id="clienti1" class="form-control" name="client">
-                    {% for client in clients %}
-                    <option value={{client.id}}>{{client.nom}}</option>
-                    {% endfor %}
-
-                  </select></div>
-                  <div>
-                 <input type="hidden" name="vendeur" id="vendeuri1" value= {{user.id}} > 
-             
+                <div class="ww-form-group search-wrap">
+                    <i class="search-ico fa fa-search"></i>
+                    <input
+                        type="text"
+                        class="ww-input"
+                        id="searchClientInput"
+                        placeholder="Nom du client..."
+                        autocomplete="off"
+                        style="padding-left: 36px; padding-right: 110px;"
+                    >
+                    <button class="btn-ww btn-ww-primary btn-search" type="button" id="searchClientButton" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:6px 14px;font-size:12px;">
+                        <i class="fa fa-search"></i> Rechercher
+                    </button>
                 </div>
-                
-                <div class="form-group">
-
-                </div>
-              </div>
-              <div class="form-group">
-                <div class="input-group">
-                  <div class="input-group-prepend">
-                    <span class="input-group-text"><i class="fas fa-user"></i>Type de lavage</span>
-                  </div>
-                  <select  class="form-control" name="type_lavage" id="type1">
-                    {% for type_lavage in types_lavage %}
-                    <option value={{type_lavage.id}}>{{type_lavage.nom}}</option>
-                    {% endfor %}
-
-                  </select></div>
-                </div>
-              </div>
-           
-            
-              </div>
-              <!-- D'autres champs peuvent être ajoutés ici -->
-              <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal" id="close1">Fermer</button>
-                <button type="submit" class="btn btn-primary" id="buttonSubcriptionVal1">Souscrire</button>
-              </div>
             </form>
-          </div>
+
+            <div id="clientSearchResults">
+                <div class="empty-state" id="searchEmptyState">
+                    <i class="fa fa-users"></i>
+                    <p>Effectuez une recherche pour afficher les clients</p>
+                </div>
+                <div id="clientTableWrap" style="display:none; overflow-x:auto;">
+                    <table class="ww-table">
+                        <thead>
+                            <tr>
+                                <th>Nom</th>
+                                <th>Adresse</th>
+                                <th>Téléphone</th>
+                                <th>Matricule</th>
+                                <th>Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clientTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
         </div>
-      </div>
     </div>
-    
-
-    
+</div>
 
 
 
 
 
 
-
-
-
-
-
-
-
-
-    
-    <!-- Modal -->
-    <div class="modal fade" id="addsubscription2" tabindex="-1" role="dialog" aria-labelledby="modalLabel" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content">
-          <div class="modal-header bg-primary text-white">
-            <h5 class="modal-title" id="modalLabel"><i class="fas fa-user-plus"></i>Valider une Souscription</h5>
-            <button type="button" class="close" data-dismiss="modal" aria-label="Fermer">
-              <span aria-hidden="true" class="text-white ">×</span>
+<!-- ── Recherche ticket par code ─────────────────────────── -->
+<div class="ww-card" style="margin-top: 20px;">
+    <div class="ww-card-header">
+        <div class="ww-card-title">
+            <i class="fa fa-search"></i>
+            Vérifier un code d'accès
+        </div>
+    </div>
+    <div class="ww-card-body">
+        <div class="ww-form-group search-wrap" style="max-width: 420px;">
+            <i class="search-ico fa fa-ticket"></i>
+            <input
+                type="text"
+                class="ww-input"
+                id="ticketCodeInput"
+                placeholder="Entrer le code (ex: 48291)"
+                maxlength="10"
+                autocomplete="off"
+                style="padding-left: 36px; padding-right: 140px; letter-spacing: 0.12em; font-weight: 600; font-size: 15px;"
+            >
+            <button class="btn-ww btn-ww-primary btn-search"
+                type="button"
+                id="checkTicketBtn"
+                style="position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:6px 14px;font-size:12px;">
+                <i class="fa fa-search"></i> Vérifier
             </button>
-          </div>
-          <div class="modal-body">
-            <!-- Formulaire d'ajout de client -->
-            <form id="addsubscriptionForm" method="POST" action="">
-                {% csrf_token %}
-              <!-- Champs du formulaire avec des icônes -->
-              <div class="form-group">
-                <div class="input-group">
-                  <div class="input-group-prepend">
-                    <span class="input-group-text"><i class="fas fa-user"></i>client</span>
-                  </div>
-                  <div>
-                  {% comment %} <select id="client" class="form-control"> {% endcomment %}
-                    <input type="text" id="client_souscription" name="client" disabled> 
+        </div>
+
+        <!-- Résultat -->
+        <div id="ticketResult" style="display:none; margin-top: 16px;">
+            <div class="ticket-preview" style="max-width: 420px;">
+                <div id="ticketResultIcon" style="font-size: 36px; margin-bottom: 8px; text-align:center;"></div>
+                <div class="ticket-code-label" id="ticketResultLabel">—</div>
+                <div class="ticket-big-code" id="ticketResultCode">—</div>
+                <div class="ticket-divider"></div>
+                <div class="ticket-info-row">
+                    <span>Client</span>
+                    <span id="trClient">—</span>
+                </div>
+                <div class="ticket-info-row">
+                    <span>Type de lavage</span>
+                    <span id="trType">—</span>
+                </div>
+                <div class="ticket-info-row">
+                    <span>Date</span>
+                    <span id="trDate">—</span>
+                </div>
+                <div class="ticket-info-row">
+                    <span>Statut</span>
+                    <span id="trStatut">—</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="ticketNotFound" style="display:none; margin-top: 16px;">
+            <div class="empty-state">
+                <i class="fa fa-times-circle" style="color: var(--red);"></i>
+                <p id="ticketNotFoundMsg" style="color: var(--red);">Code introuvable ou déjà utilisé.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL — Ajouter client
+══════════════════════════════════════════════════════════ -->
+<div class="modal fade ww-modal" id="modalAddClient" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa fa-user-plus"></i> Nouveau client
+                </h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>×</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="ajoutClientForm" method="POST">
+                    {% csrf_token %}
+
+                    <div class="ww-form-group">
+                        <label class="ww-form-label">Nom complet</label>
+                        <div class="input-with-icon">
+                            <i class="input-icon fa fa-user"></i>
+                            <input type="text" name="nom" id="nom" class="ww-input" placeholder="Jean Dupont" required>
+                        </div>
+                    </div>
+
+                    <div class="ww-form-group">
+                        <label class="ww-form-label">Adresse</label>
+                        <div class="input-with-icon">
+                            <i class="input-icon fa fa-map-marker"></i>
+                            <input type="text" name="adresse" id="adresse" class="ww-input" placeholder="Quartier, Ville" required>
+                        </div>
+                    </div>
+
+                    <div class="ww-form-group">
+                        <label class="ww-form-label">Téléphone</label>
+                        <div class="input-with-icon">
+                            <i class="input-icon fa fa-phone"></i>
+                            <input type="text" name="numero_telephone" id="tel" class="ww-input" placeholder="6XX XXX XXX" required>
+                        </div>
+                    </div>
+
+                    <div class="ww-form-group">
+                        <label class="ww-form-label">Agence</label>
+                        <select name="agence" class="ww-input">
+                            {% for agence in agences %}
+                            <option value="{{ agence.id }}">{{ agence.adresse_agence }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="modal-footer" style="padding: 0; border: none; margin-top: 4px;">
+                        <button type="button" class="btn-ww btn-ww-ghost" data-dismiss="modal" id="close1">Annuler</button>
+                        <button type="submit" class="btn-ww btn-ww-primary">
+                            <i class="fa fa-save"></i> Enregistrer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL — Souscription (depuis menu sidebar)
+══════════════════════════════════════════════════════════ -->
+<div class="modal fade ww-modal" id="modalAddSubscription" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa fa-ticket"></i> Nouvelle souscription
+                </h5>
+                <button type="button" class="close" data-dismiss="modal"><span>×</span></button>
+            </div>
+            <div class="modal-body">
+                <form id="addsubscriptionForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="vendeur" id="vendeuri1" value="{{ user.id }}">
+
+                    <div class="ww-form-group">
+                        <label class="ww-form-label">Client</label>
+                        <select id="clienti1" name="client" class="ww-input">
+                            {% for client in clients %}
+                            <option value="{{ client.id }}">{{ client.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="ww-form-group">
+                        <label class="ww-form-label">Type de lavage</label>
+                        <select name="type_lavage" id="type1" class="ww-input">
+                            {% for type_lavage in types_lavage %}
+                            <option value="{{ type_lavage.id }}">{{ type_lavage.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="modal-footer" style="padding: 0; border: none; margin-top: 4px;">
+                        <button type="button" class="btn-ww btn-ww-ghost" data-dismiss="modal">Annuler</button>
+                        <button type="button" class="btn-ww btn-ww-primary" id="buttonSubcriptionVal1">
+                            <i class="fa fa-check"></i> Valider
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL — Souscription depuis résultat de recherche
+══════════════════════════════════════════════════════════ -->
+<div class="modal fade ww-modal" id="addsubscription2" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa fa-ticket"></i> Souscription rapide
+                </h5>
+                <button type="button" class="close" data-dismiss="modal"><span>×</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="ww-form-group">
+                    <label class="ww-form-label">Client sélectionné</label>
+                    <input type="text" id="client_souscription" class="ww-input" disabled style="opacity:0.7;">
                     <input type="hidden" id="client_souscription2">
-                    {% comment %} {% for client in clients %}
-                    <option>{{client.nom}}</option>
-                    {% endfor %} {% endcomment %}
-
-                  </select></div>
-                  <div>
-                 <input type="hidden" name="vendeur" id="vendeuri2" value= {{user.id}} > 
-            
+                    <input type="hidden" id="vendeuri2" value="{{ user.id }}">
                 </div>
-                
-                <div class="form-group">
 
+                <div class="ww-form-group">
+                    <label class="ww-form-label">Type de lavage</label>
+                    <select id="type2" class="ww-input">
+                        {% for type_lavage in types_lavage %}
+                        <option value="{{ type_lavage.id }}">{{ type_lavage.nom }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
-              </div>
-              <div class="form-group">
-                <div class="input-group">
-                  <div class="input-group-prepend">
-                    <span class="input-group-text"><i class="fas fa-user"></i>Type de lavage</span>
-                  </div>
-                  <input type="hidden" id="client">
-                  {% comment %} <select id="client" class="form-control" hidden></select> {% endcomment %}
-                  <select id="type2" class="form-control">
-                    {% for type_lavage in types_lavage %}
-                    <option value={{type_lavage.id}}>{{type_lavage.nom}}</option>
-                    {% endfor %}
 
-                  </select></div>
+                <div class="modal-footer" style="padding: 0; border: none; margin-top: 4px;">
+                    <button type="button" class="btn-ww btn-ww-ghost" data-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn-ww btn-ww-primary" id="buttonSubcriptionVal2">
+                        <i class="fa fa-check"></i> Valider
+                    </button>
                 </div>
-              </div>
-           
-            
-              </div>
-              <!-- D'autres champs peuvent être ajoutés ici -->
-              <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal" id="close1">Fermer</button>
-                <button type="submit" class="btn btn-primary" id="buttonSubcriptionVal2" >Souscrire</button>
-              </div>
-            </form>
-          </div>
+            </div>
         </div>
-      </div>
     </div>
-    
+</div>
 
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    <div id="page-wrapper" class="gray-bg" style="min-height: 1263px;" style="position:fixed;">
-        <div class="row border-bottom">
-            <nav class="navbar navbar-static-top" role="navigation" style="margin-bottom: 0">
-                <div class="navbar-header">
-                    <a class="navbar-minimalize minimalize-styl-2 btn btn-primary " href="#"><i
-                            class="fa fa-bars"></i> </a>
-                </div>
-                <ul class="nav navbar-top-links navbar-right">
-                    <li>
-                        <span class="m-r-sm text-muted welcome-message">Bienvenue, {{ user.email }}</span>
-                    </li>
-
-                    <li>
-                        <a href="{% url 'deconnexion' %}">
-                            <i class="fa fa-sign-out"></i> Déconnexion
-                        </a>
-                    </li>
-                </ul>
-
-            </nav>
-        </div>
-
-        <div class="row wrapper border-bottom white-bg page-heading">
-            <div class="col-lg-10">
-                <h2>DASHBOARD Enrollment</h2>
-                <ol class="breadcrumb">
-                    <li>
-                        <a href="home.php">Acceuil</a>
-                    </li>
-                    <li class="active">
-                        <a href="#">Enrollment</a>
-                    </li>
-                </ol>
+<!-- ══════════════════════════════════════════════════════════
+     MODAL — Ticket généré (résultat souscription)
+══════════════════════════════════════════════════════════ -->
+<div class="modal fade ww-modal" id="invoiceModal2" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa fa-check-circle" style="color:var(--green)"></i> Code d'accès généré
+                </h5>
+                <button type="button" class="close" data-dismiss="modal"><span>×</span></button>
             </div>
-            <div class="col-lg-2">
-
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="wrapper wrapper-content animated fadeInUp">
-                    <div class="row">
-                        <div class="col-lg-4">
-                            <div class="ibox float-e-margins">
-                                <div class="ibox-title">
-                                    <span class="label label-primary pull-right">Souscription</span>
-                                    <h5>Souscription - Aperçu</h5>
-                                </div>
-                                <div class="ibox-content">
-                                    <!-- <label >echo</label> -->
-                                    <h1 class="no-margins" id="id_somme_souscription">40 000</h1>
-                                    <div class="stat-percent font-bold text-navy"> <i
-                                            class="fa fa-bolt"></i></div>
-                                    <small>Total souscription du jour</small>
-                                    <div class="progress progress-small">
-                                        <div style="width: 100%" aria-valuemax="20" aria-valuemin="0"
-                                            aria-valuenow="98" role="progressbar" class="progress-bar progress-bar-primary">
-                                        </div>
-                                    </div>
-                                                         <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#listTicketModal">
-        Liste des souscription
-    </button>
-                                </div>
-                            </div>
-                        </div>
-      
-                        <div class="col-lg-4">
-                            <div class="ibox float-e-margins">
-                                <div class="ibox-title">
-                                    <span class="label label-warning pull-right">Clients</span>
-                                    <h5>Liste des clients</h5>
-                                </div>
-                                <div class="ibox-content">
-                                    <h1 class="no-margins" id="somme_client_du_jour">12 000</h1>
-                                    <div class="stat-percent font-bold text-warning"> <i
-                                            class="fa fa-users"></i></div>
-                                    <small>Nouveaux Client du jour</small>
-                                    <div class="progress progress-small">
-                                        <div style="width: 100%" aria-valuemax="100" aria-valuemin="0"
-                                            aria-valuenow="20" role="progressbar" class="progress-bar progress-bar-warning">
-                                        </div>
-                                    </div>
-                                    
-                                    <a href="#" class="btn btn-sm btn-warning btn-block" data-toggle="modal" data-target="#listClientModal">Prévisualition  les clients</a>
-                                </div>
-                            </div>
-                        </div>
-                     
+            <div class="modal-body">
+                <div class="ticket-preview" id="ticketPrintZone">
+                    <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px;">
+                        <img src="{% static 'assets/logo2.PNG' %}" width="36" height="36" style="border-radius:8px;object-fit:contain;">
+                        <span style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;color:var(--white);">WashWallet</span>
                     </div>
-                      <div class="row">
-                        <div class="col-lg-12">
-                            <div class="ibox float-e-margins">
-                             
-                                <div class="ibox-content">
-                                    <form method="POST" >
-                                        {% csrf_token %}
-                                    <div class="form-group">
-                                        <div class="input-group">
-                                            <input type="text" class="form-control" id="searchClientInput" placeholder="Entrer le nom du Clinet...">
-                                            <span class="input-group-btn">
-                                                <button class="btn btn-primary" type="button" id="searchClientButton"><i class="fa fa-search"></i></button>
-                                            </span>
-                                        </div>
-                                    </div></form>
 
+                    <div class="ticket-code-label">Code d'accès au portique</div>
+                    <div class="ticket-big-code" id="ticketNumero">—</div>
 
+                    <div class="ticket-divider"></div>
 
-<div id="clientSearchResults" class="search-results">
-    <table class="table table-striped clientTableBody" >
-        <thead>
-            <tr>
-                <th>Nom</th>
-                <th>adresse</th>
-                <th>Tél</th>
-                <th>Matricul</th>
-                <th>Date</th>
-                <th>Action</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody id="clientTableBody">
+                    <div class="ticket-info-row">
+                        <span>Client</span>
+                        <span id="clientNom">—</span>
+                    </div>
+                    <div class="ticket-info-row">
+                        <span>Type de lavage</span>
+                        <span id="typeLavage">—</span>
+                    </div>
+                    <div class="ticket-info-row">
+                        <span>Agent</span>
+                        <span id="vendeurEmail">—</span>
+                    </div>
+                    <div class="ticket-info-row">
+                        <span>Date</span>
+                        <span id="dateTicket">—</span>
+                    </div>
+                    <div class="ticket-info-row">
+                        <span>Statut</span>
+                        <span id="estUtilise" style="color:var(--green);font-weight:600;">Non utilisé</span>
+                    </div>
 
-        </tbody>
-    </table>
-</div>
-
-<div class="pagination-buttons">
-    {% if clients.has_previous %}
-    <a href="?page={{ clients.previous_page_number }}" class="btn btn-default" id="clientPreviousPage">Précédent</a>
-    {% endif %}
-    {% if clients.has_next %}
-    <a href="?page={{ clients.next_page_number }}" class="btn btn-default" id="clientNextPage">Suivant</a>
-    {% endif %}
-</div>
-
-                                </div>
-                            </div>
-                        </div>
-
+                    <div class="ticket-divider"></div>
+                    <div style="font-size:10px;color:var(--text-3);letter-spacing:0.08em;">
+                        À présenter au module d'accès du portique
                     </div>
                 </div>
+
+                <button class="print-btn no-print" onclick="window.print()">
+                    <i class="fa fa-print"></i> Imprimer le ticket
+                </button>
             </div>
         </div>
-
-        <!-- ... (Footer code) ... -->
     </div>
 </div>
 
-                </div>
+
+
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL — Liste des clients
+══════════════════════════════════════════════════════════ -->
+<div class="modal fade ww-modal" id="modalListClients" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa fa-users"></i> Tous les clients</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>×</span></button>
+            </div>
+            <div class="modal-body" style="padding:0; overflow:auto; max-height:60vh;">
+                <table class="ww-table">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Téléphone</th>
+                            <th>Agence</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listclient"></tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-ww btn-ww-ghost" data-dismiss="modal">Fermer</button>
             </div>
         </div>
-
-
-        <!-- ./fotter -->
     </div>
-</div>{% endblock %}
+</div>
 
 
-{% block script %}
 
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL — Liste des souscriptions
+══════════════════════════════════════════════════════════ -->
+<div class="modal fade ww-modal" id="modalListTickets" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa fa-list-alt"></i> Toutes les souscriptions</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>×</span></button>
+            </div>
+            <div class="modal-body" style="padding:0; overflow:auto; max-height:60vh;">
+                <table class="ww-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Client</th>
+                            <th>Date</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listticket"></tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-ww btn-ww-ghost" data-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+
+
+{% block extra_scripts %}
 <script>
-var modal1 = document.getElementById("monAlerteClient");
+$(document).ready(function () {
 
-var span = document.getElementsByClassName("close-custom")[0];
+    // ── Set user info in sidebar ──────────────────────────
+    var userEmail = "{{ user.email }}";
+    $('#userEmailSidebar').text(userEmail);
+    var initial = userEmail ? userEmail[0].toUpperCase() : 'A';
+    $('#userAvatarSidebar').text(initial);
 
-// Pour afficher l'alerte
-function showAlert1() {
-  modal1.style.display = "block";
-}
-    
-    $(document).ready(function() {
-        // ... your existing code ...
-
-        // Handle the close button in your custom modal
-        $('.close-custom').click(function() {
-            $(this).parent().parent().hide(); // Hide the parent modal
-        });
-
-        // ... your existing code ...
+    // ── Ajouter client (AJAX) ────────────────────────────
+    document.getElementById('ajoutClientForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var donnees = new FormData(this);
+        fetch("{% url 'ajout_client' %}", {
+            method: 'POST',
+            body: donnees,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                $('#modalAddClient').modal('hide');
+                this.reset();
+                toastr.success('Client ajouté avec succès !');
+                updateClientList();
+                somme_client_du_jour();
+            } else {
+                toastr.error('Erreur lors de l\'ajout du client.');
+            }
+        })
+        .catch(() => toastr.error('Erreur réseau.'));
     });
 
+    // ── Liste clients (sidebar modal & select) ───────────
+    function updateClientList() {
+        fetch('{% url "get_client" %}')
+            .then(r => r.json())
+            .then(clients => {
+                var listclient = document.getElementById('listclient');
+                listclient.innerHTML = '';
+                clients.forEach(function (c) {
+                    listclient.innerHTML += '<tr><td>' + c.nom + '</td><td>' + c.numero + '</td><td>' + c.agence + '</td></tr>';
+                });
+            })
+            .catch(console.error);
+    }
+    updateClientList();
+    setInterval(updateClientList, 10000);
 
+    // ── Liste tickets ────────────────────────────────────
+    function Listsouscription() {
+        fetch('{% url "get_ticket" %}')
+            .then(r => r.json())
+            .then(tickets => {
+                var el = document.getElementById('listticket');
+                el.innerHTML = '';
+                var enAttente = 0, utilises = 0;
+                tickets.forEach(function (t) {
+                    var badge = t.est_utilise
+                        ? '<span class="badge-pill green"><i class="fa fa-check"></i> Utilisé</span>'
+                        : '<span class="badge-pill amber"><i class="fa fa-clock-o"></i> En attente</span>';
+                    if (t.est_utilise) utilises++; else enAttente++;
+                    el.innerHTML += '<tr><td><strong>' + t.numero + '</strong></td><td>' + t.client + '</td><td>' + t.date + '</td><td>' + badge + '</td></tr>';
+                });
+                $('#statTicketsEnAttente').text(enAttente);
+                $('#statTicketsUtilises').text(utilises);
+            })
+            .catch(console.error);
+    }
+    Listsouscription();
+    setInterval(Listsouscription, 10000);
 
-    document.addEventListener('DOMContentLoaded', function() {
-      document.getElementById('ajoutClientForm').addEventListener('submit', function(e) {
-          e.preventDefault();  // Empêche le rechargement de la page
-          var donnees = new FormData(this);  // Crée un objet FormData avec les données du formulaire
-  
-          fetch("{% url 'ajout_client' %}", {  // Remplacez par l'URL de votre vue Django
-              method: 'POST',
-              body: donnees,
-              headers: {
-                  'X-Requested-With': 'XMLHttpRequest',  // Important pour que Django reconnaisse la requête comme AJAX
-                  'X-CSRFToken': getCookie('csrftoken')  // Obtient le jeton CSRF
-              }
-          })
-          .then(response => response.json())
-          .then(data => {
-              // Affiche le message toast avec la réponse du serveur
-              
-  
-              if(data.status === 'ok') {
-                  // Client ajouté avec succès
-                  console.log('Client ajouté:');
-                   $('#addcustomer').modal('hide');
-                   // alert("client ajouté avec succes ");
-                   showAlert1();
-                    // afficherAlerte('Le client a été ajouté avec succès.', 'success');
-  
-              } else {
-                  // Gérer les erreurs
-                  alert("Erreur de l'insertion !");
-                  console.error('Erreur:', data.errors);
-              }
-          })
-          .catch((error) => {
-               alert("Erreur de l'insrtion !");
-              console.error('erreur ajax :',error);
-          });
-      });
-  });
-  
-  // Fonction pour obtenir le cookie CSRF
-  function getCookie(name) {
-      let cookieValue = null;
-      if (document.cookie && document.cookie !== '') {
-          const cookies = document.cookie.split(';');
-          for (let i = 0; i < cookies.length; i++) {
-              const cookie = cookies[i].trim();
-              if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                  cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                  break;
-              }
-          }
-      }
-      return cookieValue;
-  }
-  
-  
-
-  function updateClientList() {
-    fetch('{% url "get_client" %}')  // Remplacez par l'URL de votre vue get_chambres
-        .then(response => response.json())
-        .then(clients => {
-          const selectElement2 = document.getElementById('listclient');
-      selectElement2.innerHTML='';
-            const selectElement = document.getElementById('client');
-            selectElement.innerHTML = '';  // Efface les options actuelles
-            clients.forEach(client => {
-                selectElement.innerHTML += `<option value="${client.id}">${client.nom}</option>`;
-                selectElement2.innerHTML+=` <tr>
-                  <td>${client.nom}</td>
-                  <td>${client.numero}</td>
-                  <td>${client.agence}</td>
-              
-                  
-              </tr>`;
-            });
-        })
-        .catch(error => console.error('Erreur lors de la récupération des clients :', error));
-}
-
-// Appel initial et mise à jour périodique
-updateClientList();
-setInterval(updateClientList, 10000);
-
-
-
-
-function Listsouscription() {
-  fetch('{% url "get_ticket" %}')  // Remplacez par l'URL de votre vue get_chambres
-      .then(response => response.json())
-      .then(tickets => {
-        const selectElement2 = document.getElementById('listticket');
-    selectElement2.innerHTML='';
-      // Efface les options actuelles
-          tickets.forEach(ticket => {
-
-              selectElement2.innerHTML+=` <tr>
-                <td>${ticket.numero}</td>
-                <td>${ticket.client}</td>
-                <td>${ticket.date}</td>
-                <td>${formatStatutTicket(ticket.est_utilise)}</td>
-            
-                
-            </tr>`;
-          });
-      })
-      .catch(error => console.error('Erreur lors de la récupération des souscriptions :', error));
-}
-
-// Appel initial et mise à jour périodique
-Listsouscription();
-setInterval(Listsouscription, 10000);
-
-
-function somme_client_du_jour() {
-  $.ajax({
-      url: '{% url "somme_client_du_jour" %}',  // Remplacez par l'URL de votre vue
-      type: 'GET',
-      dataType: 'json',
-      success: function(data) {
-          $('#somme_client_du_jour').text(data.somme);  // Remplacez par l'ID de l'élément HTML à mettre à jour
-      },
-      error: function(error) {
-          console.log(error);
-      }
-  });
-}
-
-// Appeler updateInformation toutes les 600000 millisecondes (10 minutes)
-somme_client_du_jour()
-setInterval(somme_client_du_jour, 600000);
-
-
-function somme_souscription_du_jour() {
-  $.ajax({
-      url: '{% url "somme_souscription_du_jour" %}',  // Remplacez par l'URL de votre vue
-      type: 'GET',
-      dataType: 'json',
-      success: function(data) {
-          $('#id_somme_souscription').text(data.somme);  // Remplacez par l'ID de l'élément HTML à mettre à jour
-      },
-      error: function(error) {
-          console.log(error);
-      }
-  });
-}
-
-// Appeler updateInformation toutes les 600000 millisecondes (10 minutes)
-somme_souscription_du_jour()
-setInterval(somme_souscription_du_jour, 600000);
-
-
-function formatStatutTicket(statut) {
-  return statut ? '✅' : '❌';  // Si statut est true, affichez une coche, sinon une croix
-}
-
-
-$("#searchClientButton").click(function() {
-  var searchTerm = $("#searchClientInput").val();
-  // Effectuer une requête AJAX pour rechercher les clients
-  $.ajax({
-      url: '{% url "rechercher_clients" %}', // Remplacez par l'URL de votre vue
-      type: 'POST',
-      data: {
-          'searchTerm': searchTerm,
-      },
-      success: function(data) {
-          // Afficher les résultats de la recherche dans #clientSearchResults
-          $("#clientTableBody").html(''); // Effacer les données précédentes
-          for (var i = 0; i < data.clients.length; i++) {
-              var client = data.clients[i];
-             var row = '<tr>' +
-'<td>' + client.nom + '</td>' +
-'<td>' + client.adresse + '</td>' +
-'<td>' + client.tel + '</td>' +
-'<td>' + client.matricule + '</td>' +
-'<td>' + client.date + '</td>' +
-
-
-'<td><button type="button" class="btn"  data-toggle="modal" data-target="#addsubscription2" data-id="'+ client.id+'" data-nom="' + client.nom + '" style="color:white" id="btn_add_reservation2"><i class="fa fa-clock-o text-success">Souscrire</i></button></td>' +
-'</tr>';
-
-              $("#clientTableBody").append(row);
-          }}
+    // ── Stats du jour ────────────────────────────────────
+    function somme_client_du_jour() {
+        $.getJSON('{% url "somme_client_du_jour" %}', function (data) {
+            $('#somme_client_du_jour').text(data.somme);
         });
-      });
+    }
+    somme_client_du_jour();
+    setInterval(somme_client_du_jour, 60000);
 
+    function somme_souscription_du_jour() {
+        $.getJSON('{% url "somme_souscription_du_jour" %}', function (data) {
+            $('#id_somme_souscription').text(data.somme);
+        });
+    }
+    somme_souscription_du_jour();
+    setInterval(somme_souscription_du_jour, 60000);
 
+    // ── Recherche clients ────────────────────────────────
+    $('#searchClientButton').on('click', function () {
+        var term = $('#searchClientInput').val().trim();
+        if (!term) return;
+        $.ajax({
+            url: '{% url "rechercher_clients" %}',
+            type: 'POST',
+            data: { 'searchTerm': term },
+            headers: { 'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With': 'XMLHttpRequest' },
+            success: function (data) {
+                var tbody = $('#clientTableBody');
+                tbody.empty();
+                if (data.clients.length === 0) {
+                    $('#clientTableWrap').hide();
+                    $('#searchEmptyState').show().find('p').text('Aucun client trouvé pour "' + term + '"');
+                    return;
+                }
+                data.clients.forEach(function (c) {
+                    tbody.append(
+                        '<tr class="client-row">' +
+                        '<td>' + c.nom + '</td>' +
+                        '<td>' + c.adresse + '</td>' +
+                        '<td>' + c.tel + '</td>' +
+                        '<td><code style="font-size:12px;color:var(--text-3);">' + c.matricule + '</code></td>' +
+                        '<td style="font-size:12px;color:var(--text-3);">' + c.date + '</td>' +
+                        '<td><button class="action-btn" data-toggle="modal" data-target="#addsubscription2" ' +
+                            'data-id="' + c.id + '" data-nom="' + c.nom + '" id="btn_add_reservation2">' +
+                            '<i class="fa fa-plus"></i> Souscrire' +
+                        '</button></td>' +
+                        '</tr>'
+                    );
+                });
+                $('#searchEmptyState').hide();
+                $('#clientTableWrap').show();
+            }
+        });
+    });
 
+    // Recherche sur Entrée
+    $('#searchClientInput').on('keypress', function (e) {
+        if (e.which === 13) $('#searchClientButton').click();
+    });
 
-      
-// Assurez-vous que cette partie du code est exécutée après que le DOM soit complètement chargé
-$(document).ready(function() {
+    // ── Remplir modal souscription rapide ────────────────
+    $(document).on('click', '#btn_add_reservation2', function () {
+        var nom = $(this).data('nom');
+        var id  = $(this).data('id');
+        $('#client_souscription').val(nom);
+        $('#client_souscription2').val(id);
+    });
 
-  $(document).on('click', '#btn_add_reservation2', function() {
-    console.log("ok..................");
-    var targetModal = $(this).data('target');
-    var nomClient = $(this).data('nom');
-    var idClient = $(this).data('id');
-    console.log(idClient);
-    console.log(targetModal);
-    $(targetModal).find('#client_souscription').val(nomClient);
-    $(targetModal).find('#client_souscription2').val(idClient);
+    // ── Helper : afficher ticket ─────────────────────────
+    function afficherTicket(data) {
+        $('#ticketNumero').text(data.ticket_numero);
+        $('#clientNom').text(data.nom);
+        $('#typeLavage').text(data.type_lavage);
+        $('#vendeurEmail').text(data.vendeur);
+        $('#dateTicket').text(data.date);
+        $('#estUtilise').text(data.est_utilise ? 'Utilisé' : 'Non utilisé');
+        somme_souscription_du_jour();
+        Listsouscription();
+    }
+
+    // ── Valider souscription (menu sidebar) ──────────────
+    $('#buttonSubcriptionVal1').on('click', function (e) {
+        e.preventDefault();
+        $.ajax({
+            url: "{% url 'create_ticket' %}",
+            type: 'POST',
+            data: {
+                'client':      $('#clienti1').val(),
+                'vendeur':     $('#vendeuri1').val(),
+                'type_lavage': $('#type1').val(),
+            },
+            headers: { 'X-CSRFToken': getCookie('csrftoken') },
+            success: function (data) {
+                afficherTicket(data);
+                $('#modalAddSubscription').modal('hide');
+                $('#invoiceModal2').modal('show');
+                toastr.success('Souscription validée avec succès !');
+            },
+            error: function () { toastr.error('Erreur lors de la création du ticket.'); }
+        });
+    });
+
+    // ── Valider souscription rapide (depuis recherche) ───
+    $('#buttonSubcriptionVal2').on('click', function (e) {
+        e.preventDefault();
+        $.ajax({
+            url: "{% url 'create_ticket' %}",
+            type: 'POST',
+            data: {
+                'client':      $('#client_souscription2').val(),
+                'vendeur':     $('#vendeuri2').val(),
+                'type_lavage': $('#type2').val(),
+            },
+            headers: { 'X-CSRFToken': getCookie('csrftoken') },
+            success: function (data) {
+                afficherTicket(data);
+                $('#addsubscription2').modal('hide');
+                $('#invoiceModal2').modal('show');
+                toastr.success('Souscription validée avec succès !');
+            },
+            error: function () { toastr.error('Erreur lors de la création du ticket.'); }
+        });
+    });
+
+    // ── Recherche ticket par code ────────────────────────────────
+    $('#checkTicketBtn').on('click', function () {
+        var code = $('#ticketCodeInput').val().trim();
+        if (!code) return;
+
+        $('#ticketResult').hide();
+        $('#ticketNotFound').hide();
+
+        // On cherche le ticket dans la liste déjà chargée
+        fetch('{% url "get_ticket" %}')
+            .then(r => r.json())
+            .then(function(tickets) {
+                var found = tickets.find(function(t) {
+                    return t.numero == code;
+                });
+                if (found) {
+                    $('#ticketResultCode').text(found.numero);
+                    $('#trClient').text(found.client);
+                    $('#trType').text(found.type_lavage || '—');
+                    $('#trDate').text(found.date);
+                    if (found.est_utilise) {
+                        $('#ticketResultIcon').html('<i class="fa fa-check-circle" style="color:var(--red);"></i>');
+                        $('#ticketResultLabel').text('Ticket déjà utilisé');
+                        $('#trStatut').html('<span class="badge-pill red"><i class="fa fa-times"></i> Utilisé</span>');
+                    } else {
+                        $('#ticketResultIcon').html('<i class="fa fa-check-circle" style="color:var(--green);"></i>');
+                        $('#ticketResultLabel').text('Ticket valide — accès autorisé');
+                        $('#trStatut').html('<span class="badge-pill green"><i class="fa fa-check"></i> Non utilisé</span>');
+                    }
+                    $('#ticketResult').show();
+                } else {
+                    $('#ticketNotFoundMsg').text('Aucun ticket avec le code "' + code + '" trouvé.');
+                    $('#ticketNotFound').show();
+                }
+            });
+    });
+
+    $('#ticketCodeInput').on('keypress', function(e) {
+        if (e.which === 13) $('#checkTicketBtn').click();
+    });
 
 });
 
+// ── Ping ESP32 / module d'accès ──────────────────────────────
+function checkModuleStatus() {
+    fetch("{% url 'verifier_ticket' '00000' %}")
+        .then(function(response) {
+            if (response.status === 200 || response.status === 404) {
+                setModuleStatus(true);
+            } else {
+                setModuleStatus(false);
+            }
+        })
+        .catch(function() {
+            setModuleStatus(false);
+        });
+}
 
-})
+function setModuleStatus(online) {
+    var badge = document.getElementById('moduleBadge');
+    var dot   = document.getElementById('moduleDot');
+    var label = document.getElementById('moduleLabel');
+    if (!badge) return;
+    if (online) {
+        badge.style.background = 'var(--green-bg)';
+        badge.style.borderColor = 'rgba(0,214,143,0.2)';
+        dot.style.background = 'var(--green)';
+        label.textContent = 'Module connecté';
+        label.style.color = 'var(--green)';
+    } else {
+        badge.style.background = 'var(--red-bg)';
+        badge.style.borderColor = 'rgba(255,77,109,0.2)';
+        dot.style.background = 'var(--red)';
+        label.textContent = 'Module hors ligne';
+        label.style.color = 'var(--red)';
+    }
+}
 
-
-
-
-
-
-$(document).ready(function() {
-  $("#buttonSubcriptionVal1").click(function(e) {
-    e.preventDefault();
-      var client = $("#clienti1").val();
-      var vendeur = $("#vendeuri1").val();
-      var type_lavage = $("#type1").val();
-
-      $.ajax({
-          url: "{% url 'create_ticket' %}",  // Remplacez par le vrai chemin vers votre vue Django
-          type: "POST",
-          data: {
-              'client': client,
-              'vendeur': vendeur,
-              'type_lavage': type_lavage,
-          },
-          success: function(data) {
-              // Mettez à jour les valeurs des éléments du modal
-              $("#ticketNumero").text(data.ticket_numero);
-              $("#clientNom").text(data.nom);
-              $("#typeLavage").text(data.type_lavage);
-              $("#vendeurEmail").text(data.vendeur);
-              $("#estUtilise").text(data.est_utilise);
-              $("#dateTicket").text(data.date);
-              $('#addsubscription').modal('hide');
-
-              // Ouvrez le modal après que les valeurs ont été mises à jour
-              $("#invoiceModal2").modal("show"); 
-          },
-          error: function() {
-              alert("Erreur lors de la récupération du contenu de la facture.");
-          }
-      });
-  });
-
- $("#buttonSubcriptionVal2").click(function(e) {
-    e.preventDefault();
-      var client = $("#client_souscription2").val();
-      var vendeur = $("#vendeuri2").val();
-      var type_lavage = $("#type2").val();
-
-      $.ajax({
-          url: "{% url 'create_ticket' %}",  // Remplacez par le vrai chemin vers votre vue Django
-          type: "POST",
-          data: {
-              'client': client,
-              'vendeur': vendeur,
-              'type_lavage': type_lavage,
-          },
-          success: function(data) {
-              // Mettez à jour les valeurs des éléments du modal
-              $("#ticketNumero").text(data.ticket_numero);
-              $("#clientNom").text(data.nom);
-              $("#typeLavage").text(data.type_lavage);
-              $("#vendeurEmail").text(data.vendeur);
-              $("#estUtilise").text(data.est_utilise);
-              $("#dateTicket").text(data.date);
-              $('#addsubscription').modal('hide');
-
-              // Ouvrez le modal après que les valeurs ont été mises à jour
-              $("#invoiceModal2").modal("show"); 
-          },
-          error: function() {
-              alert("Erreur lors de la récupération du contenu de la facture.");
-          }
-      });
-  });  
-
-
-
-
-  
-
-  // Attachez un gestionnaire d'événement à l'événement 'shown.bs.modal'
-  $("#invoiceModal2").on("shown.bs.modal", function() {
-      // Vous pouvez ajouter d'autres actions ici si nécessaire
-      console.log("Le modal est maintenant affiché !");
-  });
-});
-
-
-
-
- 
-
+checkModuleStatus();
+setInterval(checkModuleStatus, 30000);
 </script>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-      
-
-
-
 {% endblock %}

@@ -1,108 +1,486 @@
-
-{% extends 'base.html' %}
 {% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wash Wallet — Connexion</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'assets/font-awesome/css/font-awesome.css' %}">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+        :root {
+            --navy:      #0A1628;
+            --navy-mid:  #102040;
+            --blue:      #1652F0;
+            --blue-glow: #1652F033;
+            --cyan:      #00C2FF;
+            --white:     #FFFFFF;
+            --white-60:  rgba(255,255,255,0.6);
+            --white-15:  rgba(255,255,255,0.08);
+            --white-08:  rgba(255,255,255,0.05);
+            --error:     #FF4D6D;
+            --success:   #00D68F;
+        }
 
-{% block content %}
-<div id="wrapper">
+        html, body {
+            height: 100%;
+            font-family: 'Inter', sans-serif;
+            background: var(--navy);
+            overflow: hidden;
+        }
 
+        /* ── background canvas ───────────────────────── */
+        .bg {
+            position: fixed; inset: 0; z-index: 0;
+            background: radial-gradient(ellipse 80% 60% at 20% 50%, #0d2550 0%, transparent 65%),
+                        radial-gradient(ellipse 60% 80% at 85% 10%, #0a2040 0%, transparent 60%),
+                        var(--navy);
+        }
 
+        /* grid lines */
+        .bg::before {
+            content: '';
+            position: absolute; inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+        }
 
-	<nav class="navbar-default navbar-static-side" role="navigation">
-    <div class="sidebar-collapse">
-        <ul class="nav metismenu" id="side-menu">
-            <li class="nav-header">
-                <div class="dropdown profile-element"> 
-				<span><img alt="image" class="img-circle" src="{% static 'assets/logo2.PNG' %}" width="100px" height="100px" /></span> 
-                   
-                </div>
-                <div class="logo-element">
-                    LocalPayement
-                </div>
-            </li>
-			<li class="<?= $homeChatMenu ?>">
-                <a href="<?= $_HOME_FILE ?>"><i class="fa fa-home"></i> <span class="nav-label">Acceuil</span></a>
-            </li>
-			
-			
-        </ul>
-    </div>
-</nav>
+        /* glowing orb */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            animation: float 8s ease-in-out infinite;
+        }
+        .orb-1 {
+            width: 420px; height: 420px;
+            background: rgba(22, 82, 240, 0.18);
+            top: -80px; left: -80px;
+        }
+        .orb-2 {
+            width: 300px; height: 300px;
+            background: rgba(0, 194, 255, 0.10);
+            bottom: -60px; right: 10%;
+            animation-delay: -3s;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50%       { transform: translateY(-24px) scale(1.04); }
+        }
 
-        <div id="page-wrapper" class="gray-bg" style="min-height: 1263px;">
+        /* ── layout ──────────────────────────────────── */
+        .page {
+            position: relative; z-index: 1;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 480px;
+        }
 
-		<div class="row border-bottom">
-<nav class="navbar navbar-static-top" role="navigation" style="margin-bottom: 0">
-<div class="navbar-header">
-	<a class="navbar-minimalize minimalize-styl-2 btn btn-primary " href="#"><i class="fa fa-bars"></i> </a>
-	<form role="search" class="navbar-form-custom" action="">
-		<div class="form-group">
-			<input type="text" placeholder="LocalPayement " class="form-control" name="room_id" disabled>
-		</div>
-	</form>
+        /* ── left panel ──────────────────────────────── */
+        .panel-left {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 64px 72px;
+        }
+
+        .brand-tag {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--white-15);
+            border: 1px solid rgba(255,255,255,0.10);
+            border-radius: 40px;
+            padding: 6px 16px;
+            margin-bottom: 48px;
+            width: fit-content;
+        }
+        .brand-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.4; }
+        }
+        .brand-tag span {
+            font-size: 12px; font-weight: 500;
+            color: var(--white-60);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .hero-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(36px, 4vw, 54px);
+            font-weight: 700;
+            color: var(--white);
+            line-height: 1.1;
+            margin-bottom: 20px;
+        }
+        .hero-title .accent {
+            background: linear-gradient(120deg, var(--cyan), var(--blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-sub {
+            font-size: 16px;
+            color: var(--white-60);
+            line-height: 1.7;
+            max-width: 400px;
+            margin-bottom: 56px;
+        }
+
+        /* feature pills */
+        .features { display: flex; flex-direction: column; gap: 16px; }
+        .feat {
+            display: flex; align-items: center; gap: 14px;
+        }
+        .feat-icon {
+            width: 40px; height: 40px; border-radius: 10px;
+            background: var(--white-15);
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--cyan);
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .feat-text { font-size: 14px; color: var(--white-60); }
+        .feat-text strong { color: var(--white); font-weight: 500; }
+
+        /* ── right panel / card ───────────────────────── */
+        .panel-right {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 48px;
+            background: rgba(255,255,255,0.03);
+            border-left: 1px solid rgba(255,255,255,0.06);
+            backdrop-filter: blur(20px);
+        }
+
+        .card {
+            width: 100%;
+            max-width: 380px;
+        }
+
+        .card-header { margin-bottom: 36px; }
+
+        .logo-wrap {
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 28px;
+        }
+        .logo-mark {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 24px var(--blue-glow);
+        }
+        .logo-mark i { color: #fff; font-size: 20px; }
+        .logo-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 22px; font-weight: 700;
+            color: var(--white);
+        }
+        .logo-name sub {
+            font-size: 11px; font-weight: 400;
+            color: var(--white-60);
+            vertical-align: middle;
+            margin-left: 4px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .card-header h2 {
+            font-size: 24px; font-weight: 600;
+            color: var(--white);
+            margin-bottom: 6px;
+        }
+        .card-header p {
+            font-size: 14px;
+            color: var(--white-60);
+        }
+
+        /* ── form ─────────────────────────────────────── */
+        .form-group { margin-bottom: 18px; }
+
+        label {
+            display: block;
+            font-size: 12px; font-weight: 500;
+            color: var(--white-60);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+        .input-wrap .ico {
+            position: absolute; left: 14px; top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255,255,255,0.25);
+            font-size: 15px;
+            pointer-events: none;
+            transition: color 0.2s;
+        }
+        .input-wrap input {
+            width: 100%;
+            background: var(--white-15);
+            border: 1px solid rgba(255,255,255,0.10);
+            border-radius: 10px;
+            padding: 13px 14px 13px 42px;
+            font-size: 14px;
+            color: var(--white);
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+        .input-wrap input::placeholder { color: rgba(255,255,255,0.25); }
+        .input-wrap input:focus {
+            border-color: var(--blue);
+            background: rgba(22, 82, 240, 0.08);
+            box-shadow: 0 0 0 3px var(--blue-glow);
+        }
+        .input-wrap input:focus + .ico,
+        .input-wrap:focus-within .ico { color: var(--cyan); }
+
+        /* toggle password */
+        .input-wrap .toggle-pw {
+            position: absolute; right: 14px; top: 50%;
+            transform: translateY(-50%);
+            background: none; border: none; cursor: pointer;
+            color: rgba(255,255,255,0.25);
+            font-size: 14px;
+            transition: color 0.2s;
+            padding: 0;
+        }
+        .input-wrap .toggle-pw:hover { color: var(--white-60); }
+
+        /* error message */
+        .alert-error {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(255, 77, 109, 0.12);
+            border: 1px solid rgba(255, 77, 109, 0.30);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 20px;
+        }
+        .alert-error i { color: var(--error); font-size: 15px; flex-shrink: 0; }
+        .alert-error span { font-size: 13px; color: var(--error); }
+
+        /* submit */
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--blue), #0e40c0);
+            color: var(--white);
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.15s, box-shadow 0.2s;
+            box-shadow: 0 4px 24px rgba(22, 82, 240, 0.35);
+            margin-top: 8px;
+        }
+        .btn-login:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 32px rgba(22, 82, 240, 0.50);
+        }
+        .btn-login:active { transform: translateY(0); }
+
+        /* shimmer on hover */
+        .btn-login::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 60%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+            transition: left 0.5s;
+        }
+        .btn-login:hover::after { left: 150%; }
+
+        /* loading spinner inside button */
+        .btn-login .spinner {
+            display: none;
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .btn-login.loading .btn-text { display: none; }
+        .btn-login.loading .spinner { display: block; }
+
+        /* footer */
+        .card-footer {
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            text-align: center;
+            font-size: 12px;
+            color: rgba(255,255,255,0.25);
+        }
+
+        /* ── responsive ──────────────────────────────── */
+        @media (max-width: 900px) {
+            .page { grid-template-columns: 1fr; }
+            .panel-left { display: none; }
+            .panel-right {
+                border-left: none;
+                background: var(--navy);
+                min-height: 100vh;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
 </div>
-	<ul class="nav navbar-top-links navbar-right">
-		<li>
-			<span class="m-r-sm text-muted welcome-message">Bienvenu ...</span>
-		</li>
 
-	
-	</ul>
+<div class="page">
 
-</nav>
-</div>
+    <!-- ── Left panel ─────────────────────────────────── -->
+    <div class="panel-left">
+        <div class="brand-tag">
+            <div class="brand-dot"></div>
+            <span>Système de gestion local</span>
+        </div>
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>Login</h2>
-                    <ol class="breadcrumb">
-                        <li>
-                            <a href="<?= $_HOME_FILE ?>">Acceuil</a>
-                        </li>
-                        <li>
-                            <a>Formes</a>
-                        </li>
-                        <li class="active">
-                            <strong>Connexion</strong>
-                        </li>
-                    </ol>
-                </div>
-                <div class="col-lg-2">
+        <h1 class="hero-title">
+            Gérez votre<br>
+            laverie avec<br>
+            <span class="accent">Wash Wallet</span>
+        </h1>
 
-                </div>
+        <p class="hero-sub">
+            Plateforme de gestion des souscriptions et du contrôle d'accès au portique de lavage automobile.
+        </p>
+
+        <div class="features">
+            <div class="feat">
+                <div class="feat-icon"><i class="fa fa-users"></i></div>
+                <div class="feat-text"><strong>Gestion des clients</strong> — Enregistrement et suivi en temps réel</div>
             </div>
-        <div class="wrapper wrapper-content animated fadeIn">
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="ibox float-e-margins">
-                        <div class="ibox-title">
-                            <h5>Page de connexion</h5>
-                        </div>
-                        <div class="ibox-content">
-                           <form id="Login" method="POST" class="form-horizontal" action="{% url 'connexion' %}">
-    {% csrf_token %}
-    <div class="form-group"><label class="col-sm-1 control-label" >Email</label>
-        <div class="col-sm-10"><input type="email" name="email" value="" class="form-control" autocomplete="off" placeholder=""></div>
-    </div>
-    <div class="form-group"><label class="col-sm-1 control-label" >Password</label>
-        <div class="col-sm-10"><input type="password" name="password" value="" class="form-control"></div>
-    </div>
-    <div class="form-group">
-        <div class="col-sm-4 col-sm-offset-1">
-            <button id="lgbtn" class="btn btn-primary" name="submit" type="submit">Connexion</button>
-            <br />
+            <div class="feat">
+                <div class="feat-icon"><i class="fa fa-ticket"></i></div>
+                <div class="feat-text"><strong>Souscription rapide</strong> — Génération de codes d'accès instantanée</div>
+            </div>
+            <div class="feat">
+                <div class="feat-icon"><i class="fa fa-bar-chart"></i></div>
+                <div class="feat-text"><strong>Tableau de bord</strong> — Statistiques et supervision en direct</div>
+            </div>
         </div>
     </div>
-</form>
-                        </div>
+
+    <!-- ── Right panel / form ──────────────────────────── -->
+    <div class="panel-right">
+        <div class="card">
+
+            <div class="card-header">
+                <div class="logo-wrap">
+                    <div class="logo-mark"><i class="fa fa-tint"></i></div>
+                    <div class="logo-name">WashWallet <sub>Local</sub></div>
+                </div>
+                <h2>Connexion</h2>
+                <p>Accédez à votre espace de gestion</p>
+            </div>
+
+            {% if error %}
+            <div class="alert-error">
+                <i class="fa fa-exclamation-circle"></i>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'connexion' %}" id="loginForm">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="email">Adresse e-mail</label>
+                    <div class="input-wrap">
+                        <i class="ico fa fa-envelope-o"></i>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="agent@washwallet.cm"
+                            autocomplete="email"
+                            required
+                        >
                     </div>
                 </div>
-            </div>
-        </div>
-		<!-- footer -->
-		
-		<!-- ./fotter -->
-	</div>
-</div>
-{% endblock %}
 
+                <div class="form-group">
+                    <label for="password">Mot de passe</label>
+                    <div class="input-wrap">
+                        <i class="ico fa fa-lock"></i>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="••••••••"
+                            autocomplete="current-password"
+                            required
+                        >
+                        <button type="button" class="toggle-pw" id="togglePw" tabindex="-1">
+                            <i class="fa fa-eye" id="eyeIcon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-login" id="loginBtn">
+                    <span class="btn-text">Se connecter &nbsp;<i class="fa fa-arrow-right"></i></span>
+                    <div class="spinner"></div>
+                </button>
+            </form>
+
+            <div class="card-footer">
+                Wash Wallet &copy; 2025 &mdash; Système local
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Toggle password visibility
+    document.getElementById('togglePw').addEventListener('click', function () {
+        const pw = document.getElementById('password');
+        const icon = document.getElementById('eyeIcon');
+        if (pw.type === 'password') {
+            pw.type = 'text';
+            icon.className = 'fa fa-eye-slash';
+        } else {
+            pw.type = 'password';
+            icon.className = 'fa fa-eye';
+        }
+    });
+
+    // Loading state on submit
+    document.getElementById('loginForm').addEventListener('submit', function () {
+        const btn = document.getElementById('loginBtn');
+        btn.classList.add('loading');
+        btn.disabled = true;
+    });
+</script>
+</body>
+</html>
